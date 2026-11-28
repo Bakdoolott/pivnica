@@ -1,5 +1,6 @@
 package com.github.bakdoolott.coreservice.controller;
 
+import com.github.bakdoolott.coreservice.models.dto.TableOnDateDto;
 import com.github.bakdoolott.coreservice.models.dto.request.CreateTableRequest;
 import com.github.bakdoolott.coreservice.models.dto.request.UpdateTableRequest;
 import com.github.bakdoolott.coreservice.models.dto.response.TableResponse;
@@ -8,18 +9,13 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -66,6 +62,19 @@ public class TableController {
         return new ResponseEntity<>(service.findTablesByHallId(id), HttpStatus.OK);
     }
 
+    @GetMapping("/get-hall-tables/{id}/on-date")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(
+            summary = "Находит забронированные столы одного зала на определенную дату",
+            description = "Возвращает все столы зала,если дата не указана используется сегодняшняя"
+    )
+    public ResponseEntity<List<TableOnDateDto>> getTablesByHallOnDate(
+            @PathVariable Long id,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return ResponseEntity.ok(service.findTablesByHallOnDate(id, date));
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_OWNER')")
     @Operation(summary = "Удаление стола по id")
@@ -73,4 +82,6 @@ public class TableController {
         service.deleteById(id);
         return new ResponseEntity<>(HttpStatus.OK);
     }
+
+
 }
