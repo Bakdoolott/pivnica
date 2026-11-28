@@ -35,20 +35,6 @@ import java.util.*;
 @Service
 public class BookingServiceImpl implements BookingService {
 
-    private static final Set<BookingStatus> BLOCKING_STATUSES = EnumSet.of(
-            BookingStatus.PENDING,
-            BookingStatus.AWAITING_CONFIRMATION,
-            BookingStatus.CONFIRMED,
-            BookingStatus.SEATED
-    );
-
-    private static final Set<BookingStatus> CANCELLABLE_BY_ADMIN = EnumSet.of(
-            BookingStatus.PENDING,
-            BookingStatus.AWAITING_CONFIRMATION,
-            BookingStatus.CONFIRMED,
-            BookingStatus.SEATED
-    );
-
     private final BookingRepo bookingRepo;
     private final TableRepo tableRepo;
     private final BookingMapper bookingMapper;
@@ -133,7 +119,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         List<Long> busyIds = bookingRepo.findBusyTableIdsForDate(
-                requestedIds, bookingDate, BLOCKING_STATUSES);
+                requestedIds, bookingDate, BookingStatus.blocking());
         if (!busyIds.isEmpty()) {
             throw new ConflictException("Эти столики уже заняты на этот вечер");
         }
@@ -397,7 +383,7 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = bookingRepo.findByIdForUpdate(bookingId)
                 .orElseThrow(() -> new NotFoundException("Бронь с ID " + bookingId + " не найдена"));
 
-        if (!CANCELLABLE_BY_ADMIN.contains(booking.getBookingStatus())) {
+        if (!BookingStatus.cancellableByAdmin().contains(booking.getBookingStatus())) {
             throw new ConflictException(
                     "Бронь в статусе " + booking.getBookingStatus() + " нельзя отменить");
         }
